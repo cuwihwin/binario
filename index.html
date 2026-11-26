@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Numerazione binaria</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&family=Work+Sans:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: un quaderno di matematica fatto bene: chiaro, caldo, senza fumetto.
+   IDEA: la pagina a quadretti dove si fanno i conti, con una mano e un portafoglio appoggiati sopra.
+   PICTURE: il numero grande con i suoi cinque bit; sotto, la mano e le banconote, tutto legato.
+   COLOUR and TYPE: carta bianca a quadretti azzurri, inchiostro blu notte, arancio per ciò che è acceso; Fraunces + Work Sans.
+   LAYOUT: numero e bit in alto, poi mano e denaro affiancati (impilati su telefono). */
+:root{color-scheme:light dark;--paper:light-dark(#fdfcf8,#1b1f27);--grid:light-dark(#dbe6f3,#273041);--ink:light-dark(#1d2a4a,#e9edf6);--soft:light-dark(#6a7591,#9aa5bf);--on:#ee6a2c;--on2:light-dark(#fde3d4,#4a2a1c);--margin:light-dark(#f2a7a7,#7a3b3b);--card:light-dark(#ffffff,#222836);--skin:light-dark(#f3cdaa,#d9ad86);--skin2:light-dark(#d9a77f,#b88660)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background-color:var(--paper);background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:22px 22px;color:var(--ink);font:16px/1.5 "Work Sans",system-ui,sans-serif;min-height:100vh;overflow-x:clip}
+body::before{content:"";position:fixed;left:max(2.5vw,10px);top:0;bottom:0;width:2px;background:var(--margin);pointer-events:none}
+.wrap{max-width:1060px;margin:0 auto;padding:24px max(5vw,22px) 34px}
+h1{font:800 clamp(32px,5vw,46px)/1.05 Fraunces,Georgia,serif;margin:0 0 18px;text-align:center}
+h2{font:600 22px/1.1 Fraunces,Georgia,serif;margin:0 0 4px}
+.sub{color:var(--soft);font-size:14px;margin:0 0 12px}
+.card{background:var(--card);border:1.5px solid var(--ink);border-radius:14px;padding:18px 20px;box-shadow:4px 4px 0 var(--ink)}
+.top{display:grid;grid-template-columns:auto minmax(0,1fr);gap:18px 34px;align-items:center;margin-bottom:22px}
+.dec{display:flex;align-items:center;gap:10px}
+.dec input{font:800 clamp(54px,9vw,86px)/1 Fraunces,serif;width:2.4ch;text-align:center;border:0;border-bottom:3px solid var(--ink);background:transparent;color:var(--ink);padding:0}
+.dec input:focus-visible{outline:3px solid var(--on);outline-offset:4px}
+.step{font:700 26px/1 "Work Sans",sans-serif;width:48px;height:48px;border-radius:50%;border:1.5px solid var(--ink);background:var(--card);color:var(--ink);cursor:pointer}
+.step:hover{background:var(--on2)}
+.bits{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;max-width:460px}
+.bit{border:1.5px solid var(--ink);border-radius:10px;background:var(--card);cursor:pointer;padding:6px 0 8px;text-align:center;color:var(--ink);transition:background .2s,color .2s}
+.bit small{display:block;font:600 13px "Work Sans",sans-serif;color:var(--soft)}
+.bit b{display:block;font:800 clamp(30px,5vw,44px)/1 Fraunces,serif}
+.bit.on{background:var(--on);border-color:var(--on);color:#fff}.bit.on small{color:#ffe3d3}
+.sum{font:600 20px Fraunces,serif;margin-top:10px;min-height:1.4em}
+.sum .z{color:var(--soft);font-weight:600}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px}
+svg.hand{width:100%;max-width:340px;display:block;margin:4px auto 0;touch-action:manipulation}
+.finger{cursor:pointer;outline:none}.finger:focus,.col:focus{outline:none}
+.knuckle{opacity:0;transition:opacity .15s}.finger.down .knuckle{opacity:1;transition-delay:.15s}
+.finger .f{transition:transform .4s cubic-bezier(.4,1.2,.5,1);transform-box:fill-box;transform-origin:50% 100%}
+.thumb .up,.thumb .dn{transition:opacity .25s}.thumb.down .up,.thumb:not(.down) .dn{opacity:0;pointer-events:none}
+svg.hand{max-width:320px!important}
+.finger.down .f{transform:scaleY(var(--s))}
+
+.lab{transform:translate(var(--up));transition:transform .35s cubic-bezier(.3,1.3,.5,1)}.lab.down{transform:translate(var(--dn))}
+.lab.down .nm{opacity:0}.lab .nm{transition:opacity .2s;font:600 12px "Work Sans",sans-serif;fill:var(--soft)}.lab .val{font:800 17px Fraunces,serif;fill:var(--soft)}
+.lab.on .val,.lab.on .nm{fill:var(--on)}
+.lab{pointer-events:none}
+.finger:focus-visible{outline:none}.finger:focus-visible .f{stroke:var(--on);stroke-width:4}
+.names{display:flex;justify-content:space-between;max-width:340px;margin:2px auto 0;font-size:12px;color:var(--soft)}
+.notes{display:flex;flex-direction:column;gap:10px;margin-top:10px}
+.note{display:flex;align-items:center;gap:12px;border:1.5px solid var(--ink);border-radius:8px;padding:0;background:var(--card);cursor:pointer;color:var(--ink);text-align:left;overflow:hidden;min-height:56px;transition:transform .25s,box-shadow .25s,opacity .25s;opacity:.45}
+.note .face{align-self:stretch;width:96px;display:flex;align-items:center;justify-content:center;font:800 26px Fraunces,serif;color:#fff;background-image:radial-gradient(circle at 30% 40%,rgba(255,255,255,.35) 0 18%,transparent 19%),repeating-linear-gradient(45deg,rgba(255,255,255,.14) 0 2px,transparent 2px 7px)}
+.note span.lbl{font-size:15px}
+.note.on{opacity:1;transform:translateX(10px);box-shadow:-4px 4px 0 var(--ink)}
+.note:focus-visible{outline:3px solid var(--on);outline-offset:3px}
+.tot{font:600 20px Fraunces,serif;margin-top:12px}
+.wide{grid-column:1/-1}
+svg.abaco{width:100%;max-width:520px;display:block;margin:6px auto 0}
+.col{cursor:pointer}.col:focus-visible{outline:none}.col:focus-visible .rod{stroke:var(--on)}
+.bead{transition:transform .4s cubic-bezier(.3,1.4,.5,1),opacity .3s}
+.col.off .bead{transform:translateY(-58px);opacity:0}
+.abl{font:700 16px "Work Sans",sans-serif;fill:var(--soft)}.col.on .abl{fill:var(--on)}
+.game{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;min-height:52px;margin:4px 0 8px}
+.q{font:600 22px Fraunces,serif}
+.gbtn{font:600 16px "Work Sans",sans-serif;border:1.5px solid var(--ink);background:var(--card);color:var(--ink);border-radius:999px;padding:8px 20px;min-height:44px;cursor:pointer}
+.gbtn.main{background:var(--ink);color:var(--card)}
+.gbtn:hover{background:var(--on2)}.gbtn.main:hover{background:var(--on);border-color:var(--on)}
+.scroll{overflow-x:auto}
+svg.tree{width:100%;min-width:640px;display:block}
+.tree .e{stroke:var(--grid);stroke-width:2;fill:none}.tree .e.p{stroke:var(--on);stroke-width:4}
+.tree .n{fill:var(--card);stroke:var(--soft);stroke-width:1.5}.tree .n.p{stroke:var(--on);stroke-width:2.5}.tree .n.cur{fill:var(--on2);stroke:var(--on);stroke-width:3}
+.tree .t{font:600 11px "Work Sans",sans-serif;fill:var(--ink)}
+.tree .lf{font:600 11px "Work Sans",sans-serif;fill:var(--soft)}.tree .lf.p{fill:#fff}
+.tree .lfb.p{fill:var(--on)}
+.tree .bl{font:800 13px Fraunces,serif;fill:var(--on);paint-order:stroke;stroke:var(--card);stroke-width:5px;stroke-linejoin:round}
+
+.top{position:sticky;top:8px;z-index:20;padding:10px 18px;margin-bottom:18px}
+.dec input{font-size:clamp(44px,6.5vw,64px)}
+.step{width:42px;height:42px;font-size:22px}
+.bit{padding:4px 0 6px}.bit b{font-size:clamp(26px,3.6vw,34px)}
+.sum{font-size:18px;margin-top:6px}
+svg.hand{max-height:250px}
+.note{min-height:42px}.note .face{width:80px;font-size:21px}.notes{gap:7px;margin-top:6px}
+.tot{margin-top:8px}
+svg.abaco{max-width:400px;max-height:150px}
+h2{font-size:20px}
+.sub{margin-bottom:8px}
+.card{padding:14px 18px}
+.two{gap:18px}
+h1{margin-bottom:12px}
+.cr{text-align:center;font-size:13px;color:var(--soft);margin-top:34px}.cr a{color:inherit}
+@media(max-width:760px){.top,.two{grid-template-columns:minmax(0,1fr)}.dec{justify-content:center}.bits{margin:0 auto}}
+@media(prefers-reduced-motion:reduce){.finger .f,.note,.bit{transition:none}}
+</style></head><body>
+<div class="wrap">
+<h1>Numerazione binaria</h1>
+<div class="card top">
+ <div class="dec"><button class="step" id="minus" aria-label="Meno uno">−</button><input id="num" type="text" inputmode="numeric" maxlength="2" aria-label="Numero decimale da 0 a 31"><button class="step" id="plus" aria-label="Più uno">+</button></div>
+ <div><div class="bits" id="bits"></div><div class="sum" id="sum" aria-live="polite"></div></div>
+</div>
+<div class="two">
+ <div class="card"><h2>Con le dita</h2><p class="sub">Ogni dito vale il doppio del precedente, a partire dal pollice che vale 1.</p>
+  <svg class="hand" id="hand" viewBox="40 0 292 360" role="group" aria-label="Mano: tocca un dito per alzarlo o abbassarlo"></svg>
+ </div>
+ <div class="card"><h2>Con il denaro</h2><p class="sub">Paga con il minor numero di banconote.</p>
+  <div class="notes" id="notes"></div><div class="tot" id="tot"></div>
+ </div><div class="card wide"><h2>Con l’abaco</h2><p class="sub">Ogni colonna ha al massimo una pallina: prova il + e guarda il riporto.</p>
+  <svg class="abaco" id="abaco" viewBox="0 0 420 180" role="group" aria-label="Abaco a colonne di una pallina"></svg>
+ </div>
+ <div class="card wide"><h2>Indovina il numero</h2><p class="sub">Pensa un numero da 0 a 31: bastano cinque domande a trovarlo.</p>
+  <div class="game" id="game"></div>
+  <div class="scroll"><svg class="tree" id="tree" viewBox="0 0 708 262" role="img" aria-label="Albero binario delle domande"></svg></div>
+ </div>
+</div>
+<p class="cr">Realizzato da Davide Palmigiani · <a href="https://sites.google.com/view/cuwihwin-root/home-page">Root</a></p>
+</div>
+<script>
+{
+const $=id=>document.getElementById(id);
+const W=[16,8,4,2,1];
+let n=13;
+const NAMES={16:'mignolo',8:'anulare',4:'medio',2:'indice',1:'pollice'};
+const NOTE_COL={1:'#3f8f6b',2:'#2f7fa8',4:'#5a5fc7',8:'#9a4fb0',16:'#c4475f'};
+/* dita della mano sinistra vista dal palmo: da sinistra mignolo (16) … pollice (1) */
+const PT=176,FOLD=46;
+const F=[{v:16,x:62,w:36,t:98},{v:8,x:101,w:38,t:58},{v:4,x:142,w:39,t:42},{v:2,x:184,w:38,t:62}];
+const TH={x:186,w:40,t:150,b:290,rot:38,px:206,py:270};
+const fingerPath=(x,w,t,b)=>{const r=w/2;return`M${x} ${b} L${x} ${t+r} A${r} ${r} 0 0 1 ${x+w} ${t+r} L${x+w} ${b}`};
+const capsule=(x,w,t,b)=>{const r=w/2;return`M${x} ${b-r} L${x} ${t+r} A${r} ${r} 0 0 1 ${x+w} ${t+r} L${x+w} ${b-r} A${r} ${r} 0 0 1 ${x} ${b-r}Z`};
+function rot(px,py,x,y,deg){const a=deg*Math.PI/180,c=Math.cos(a),s=Math.sin(a);return[px+(x-px)*c-(y-py)*s,py+(x-px)*s+(y-py)*c]}
+function drawHand(){let s='';
+ const palm=`M62 ${PT} C58 236 62 284 90 312 L92 360 L192 360 L192 318 C214 300 226 262 224 214 L222 ${PT}`;
+ s+=`<defs><mask id="outPalm" maskUnits="userSpaceOnUse" x="0" y="0" width="400" height="400"><rect x="0" y="0" width="400" height="400" fill="#fff"/><path d="${palm} Z" fill="#000"/></mask></defs>`;
+ s+=`<path d="${palm} Z" fill="var(--skin)"/><path d="${palm}" fill="none" stroke="var(--ink)" stroke-width="2.4" stroke-linejoin="round"/>`;
+ s+=`<path d="M78 240 Q140 256 210 234" fill="none" stroke="var(--skin2)" stroke-width="2"/><path d="M96 274 Q140 266 172 280" fill="none" stroke="var(--skin2)" stroke-width="2"/>`;
+ // pollice: alzato (contorno solo fuori dal palmo) / piegato davanti al palmo
+ const tp=capsule(TH.x,TH.w,TH.t,TH.b),R=`rotate(${TH.rot} ${TH.px} ${TH.py})`;
+ const td=capsule(-19,38,-104,0),TD="translate(206 296) rotate(-52)";
+ s+=`<g class="finger thumb" data-v="1" tabindex="0" role="button" aria-label="pollice, vale 1">
+  <g class="up"><path d="${tp}" fill="var(--skin)" transform="${R}"/><g mask="url(#outPalm)"><path d="${tp}" fill="none" stroke="var(--ink)" stroke-width="2.4" transform="${R}"/></g><path d="M${TH.x+8} ${TH.t+52} q${TH.w/2-8} 6 ${TH.w-16} 0" fill="none" stroke="var(--skin2)" stroke-width="2" transform="${R}"/></g>
+  <g class="dn"><path d="${td}" fill="var(--skin)" stroke="var(--ink)" stroke-width="2.4" transform="${TD}"/><path d="M-11 -58 q11 5 22 0" fill="none" stroke="var(--skin2)" stroke-width="2" transform="${TD}"/></g></g>`;
+ // dita: alzate sopra le nocche, piegate in giù davanti al palmo
+ for(const f of F){const h=PT-f.t,sc=(FOLD/h).toFixed(3);
+  s+=`<g class="finger" data-v="${f.v}" tabindex="0" role="button" aria-label="${NAMES[f.v]}, vale ${f.v}"><g class="f" style="--s:-${sc}"><path d="${fingerPath(f.x,f.w,f.t,PT)}Z" fill="var(--skin)"/><path d="${fingerPath(f.x,f.w,f.t,PT)}" fill="none" stroke="var(--ink)" stroke-width="2.4" stroke-linejoin="round"/><path class="crease" d="M${f.x+7} ${f.t+h*.34} q${f.w/2-7} 5 ${f.w-14} 0 M${f.x+7} ${f.t+h*.66} q${f.w/2-7} 5 ${f.w-14} 0" fill="none" stroke="var(--skin2)" stroke-width="2" vector-effect="non-scaling-stroke"/></g><path class="knuckle" d="M${f.x} ${PT+1} C${f.x} ${PT-9} ${f.x+f.w} ${PT-9} ${f.x+f.w} ${PT+1}" fill="var(--skin)" stroke="var(--ink)" stroke-width="2.4" stroke-linejoin="round"/></g>`}
+ const lab=(v,x,yUp,yDown,xDown=x)=>`<g class="lab" data-t="${v}" style="--up:${x}px,${yUp}px;--dn:${xDown}px,${yDown}px"><text class="val" x="0" y="0" text-anchor="middle">${v}</text></g>`;
+ for(const f of F)s+=lab(f.v,f.x+f.w/2,f.t-10,PT-15);
+ const up=rot(TH.px,TH.py,TH.x+TH.w/2,TH.t,TH.rot);
+ s+=lab(1,up[0]+6,up[1]-8,262,112);
+ $('hand').innerHTML=s}
+function render(){
+ if(document.activeElement!==$('num'))$('num').value=n;
+ $('bits').innerHTML=W.map(v=>`<button class="bit${n&v?' on':''}" data-v="${v}" aria-label="Cifra del ${v}: ${n&v?1:0}"><small>${v}</small><b>${n&v?1:0}</b></button>`).join('');
+ const parts=W.filter(v=>n&v);
+ $('sum').innerHTML=n?`${n} = ${parts.join(' + ')}`:'0';
+ document.querySelectorAll('.finger').forEach(g=>g.classList.toggle('down',!(n&+g.dataset.v)));document.querySelectorAll('.lab').forEach(t=>{const o=!!(n&+t.dataset.t);t.classList.toggle('on',o);t.classList.toggle('down',!o)});
+ $('notes').innerHTML=W.slice().reverse().map(v=>`<button class="note${n&v?' on':''}" data-v="${v}" aria-pressed="${!!(n&v)}"><span class="face" style="background-color:${NOTE_COL[v]}">${v} €</span><span class="lbl">${n&v?'sul banco':'nel portafoglio'}</span></button>`).join('');
+ $('tot').textContent=`Totale: ${n} €`;
+ $('minus').disabled=n===0;$('plus').disabled=n===31;
+ document.querySelectorAll('.col').forEach(c=>{const o=!!(n&+c.dataset.v);c.classList.toggle('on',o);c.classList.toggle('off',!o)});drawTree();drawGame()}
+const toggle=v=>{n^=v;render()};
+document.addEventListener('click',e=>{const t=e.target.closest('[data-v]');if(t)toggle(+t.dataset.v)});
+$('hand').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){const g=e.target.closest('[data-v]');if(g){e.preventDefault();toggle(+g.dataset.v)}}});
+$('minus').onclick=()=>{if(n>0){n--;render()}};$('plus').onclick=()=>{if(n<31){n++;render()}};
+$('num').addEventListener('input',e=>{const v=e.target.value.replace(/\D/g,'');e.target.value=v;if(v!==''){n=Math.min(31,+v);render()}});
+$('num').addEventListener('blur',()=>render());
+$('num').addEventListener('keydown',e=>{if(e.key==='ArrowUp'&&n<31){n++;render();e.preventDefault()}if(e.key==='ArrowDown'&&n>0){n--;render();e.preventDefault()}});
+
+function drawAbaco(){let s=`<rect x="20" y="22" width="380" height="14" rx="5" fill="#a0683d"/><rect x="20" y="124" width="380" height="16" rx="5" fill="#8a5631"/>`;
+ W.forEach((v,k)=>{const x=60+75*k;s+=`<g class="col" data-v="${v}" tabindex="0" role="button" aria-label="Colonna del ${v}"><rect x="${x-34}" y="20" width="68" height="160" fill="transparent"/><line class="rod" x1="${x}" y1="36" x2="${x}" y2="124" stroke="#6b4426" stroke-width="5"/><g class="bead"><circle cx="${x}" cy="100" r="22" fill="url(#bd)" stroke="var(--ink)" stroke-width="1.5"/></g><text class="abl" x="${x}" y="164" text-anchor="middle">${v}</text></g>`});
+ $('abaco').innerHTML=`<defs><radialGradient id="bd" cx=".35" cy=".35" r=".7"><stop offset="0" stop-color="#ffb48a"/><stop offset=".6" stop-color="#ee6a2c"/><stop offset="1" stop-color="#b8461a"/></radialGradient></defs>`+s}
+let game=null;
+function treeBits(){return game?game:W.map(v=>n&v?1:0)}
+function drawTree(){const bits=treeBits(),LX=i=>i*22+12,Y=d=>18+d*46;let e='',nd='',lb='';
+ const rec=(d,lo,onPath)=>{const size=32>>d,x=(LX(lo)+LX(lo+size-1))/2;
+  if(d===5){const p=onPath&&(game?game.length===5:true);nd+=`<circle class="n lfb${p?' p':''}" cx="${x}" cy="${Y(5)}" r="10" ${p?'fill="var(--on)" stroke="var(--on)"':''}/><text class="lf${p?' p':''}" x="${x}" y="${Y(5)+4}" text-anchor="middle">${lo}</text>`;return}
+  const half=size/2,thr=lo+half,cur=game&&onPath&&game.length===d;
+  [[0,lo],[1,lo+half]].forEach(([b,clo])=>{const cx=(LX(clo)+LX(clo+half-1))/2,p=onPath&&bits.length>d&&bits[d]===b;
+   e+=`<path class="e${p?' p':''}" d="M${x} ${Y(d)+11} L${cx} ${Y(d+1)-11}"/>`;
+   if(p)lb+=`<text class="bl" x="${(x+cx)/2+(b?24:-24)}" y="${(Y(d)+Y(d+1))/2-2}" text-anchor="middle">${b?'sì · 1':'no · 0'}</text>`;
+   rec(d+1,clo,p)});
+  nd+=`<circle class="n${onPath?' p':''}${cur?' cur':''}" cx="${x}" cy="${Y(d)}" r="${d<2?15:12}"/><text class="t" x="${x}" y="${Y(d)+4}" text-anchor="middle">≥${thr}</text>`};
+ rec(0,0,true);$('tree').innerHTML=e+nd+lb}
+function drawGame(){const G=$('game');
+ if(!game){G.innerHTML=`<button class="gbtn main" data-g="start">Gioca</button><span class="sub" style="margin:0">L’albero mostra la strada del numero ${n}.</span>`;return}
+ if(game.length===5){const v=game.reduce((a,b,i)=>a+b*W[i],0);G.innerHTML=`<span class="q">Il tuo numero è ${v}.</span><button class="gbtn" data-g="start">Ancora</button><button class="gbtn" data-g="stop">Basta</button>`;return}
+ const lo=game.reduce((a,b,i)=>a+b*W[i],0),thr=lo+W[game.length];
+ G.innerHTML=`<span class="q">${game.length+1}. È almeno ${thr}?</span><button class="gbtn main" data-g="1">Sì</button><button class="gbtn" data-g="0">No</button><button class="gbtn" data-g="stop" style="margin-left:auto">Esci</button>`}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-g]');if(!b)return;const g=b.dataset.g;
+ if(g==='start')game=[];else if(g==='stop')game=null;else{game.push(+g);if(game.length===5)n=game.reduce((a,x,i)=>a+x*W[i],0)}render()});
+$('abaco').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){const g=e.target.closest('[data-v]');if(g){e.preventDefault();toggle(+g.dataset.v)}}});
+drawHand();drawAbaco();render();
+}
+</script>
+</body></html>
